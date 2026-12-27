@@ -10,8 +10,10 @@ import SwiftUI
 @main
 struct SidecarControlApp: App {
     var body: some Scene {
-        WindowGroup {
+        Window("", id: "main") {
             ContentView()
         }
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 460, height: 420)
     }
 }
