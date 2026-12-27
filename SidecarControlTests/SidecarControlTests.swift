@@ -125,8 +125,10 @@ struct SidecarClientTests {
 
 nonisolated struct SidecarDeviceTests {
     @Test
-    func namesMatchCaseInsensitively() {
+    func namesMatchIgnoresCaseAndTypographicApostrophes() {
         #expect(SidecarDevice.namesMatch("Chase's iPad", "chase's ipad"))
-        #expect(!SidecarDevice.namesMatch("Chase's iPad", "Chase‘s iPad"))
+        #expect(SidecarDevice.namesMatch("Chase's iPad", "Chase‘s iPad"))
+        #expect(SidecarDevice.namesMatch("Chase's iPad", "Chase’s iPad"))
+        #expect(!SidecarDevice.namesMatch("Chase's iPad", "Chase's iPad Air"))
     }
 }
