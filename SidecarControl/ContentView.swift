@@ -8,8 +8,6 @@
 import SwiftUI
 
 struct ContentView: View {
-    @AppStorage(LaunchSound.preferenceKey) private var launchSoundName = ""
-    @State private var hasPlayedLaunchSound = false
     @State private var model: DeviceListModel
 
     init(model: DeviceListModel = DeviceListModel()) {
@@ -44,11 +42,6 @@ struct ContentView: View {
         }
         .task {
             await model.loadDevices()
-        }
-        .onAppear {
-            guard !hasPlayedLaunchSound else { return }
-            hasPlayedLaunchSound = true
-            LaunchSound.play(launchSoundName)
         }
         .alert("Operation Failed", item: $model.errorMessage) { _ in
             Button("OK", role: .cancel) {}

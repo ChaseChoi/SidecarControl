@@ -44,6 +44,11 @@ enum LaunchSound {
         guard !name.isEmpty else { return }
         NSSound(named: NSSound.Name(name))?.play()
     }
+
+    static func playSavedSound(defaults: UserDefaults = .standard) {
+        guard let name = defaults.string(forKey: preferenceKey) else { return }
+        play(name)
+    }
 }
 
 #Preview {
