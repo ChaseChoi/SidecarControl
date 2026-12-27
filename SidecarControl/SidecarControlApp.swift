@@ -9,9 +9,23 @@ import SwiftUI
 
 @main
 struct SidecarControlApp: App {
+    @State private var coordinator = AppCoordinator()
+
     var body: some Scene {
-        WindowGroup {
-            ContentView()
+        Window("", id: "main") {
+            ContentView(model: coordinator.deviceList)
+                .task {
+                    coordinator.start()
+                }
+        }
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 460, height: 420)
+
+        Settings {
+            SettingsView(
+                headlessDisplay: coordinator.headlessDisplay,
+                deviceList: coordinator.deviceList
+            )
         }
     }
 }
