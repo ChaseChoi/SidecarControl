@@ -22,9 +22,15 @@ struct SettingsView: View {
                     }
                 }
                 .disabled(!deviceList.isAutoConnectEnabled)
+                Picker("Connect Via", selection: $deviceList.autoConnectTransport) {
+                    ForEach(SidecarTransport.allCases, id: \.self) { transport in
+                        Text(transport.title).tag(transport)
+                    }
+                }
+                .disabled(!deviceList.isAutoConnectEnabled)
             } footer: {
                 Text(
-                    "When your Mac starts without a monitor, turns on the virtual screen and connects the selected device via Wireless automatically. Does nothing while a monitor is attached."
+                    "When your Mac starts without a monitor, turns on the virtual screen and connects the selected device using the chosen connection type automatically. Does nothing while a monitor is attached. Wired requires the cable to stay attached; Auto Connect retries for a short time so you can plug it in after launch."
                 )
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

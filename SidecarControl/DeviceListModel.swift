@@ -40,6 +40,7 @@ enum DeviceConnectionState: Equatable, Sendable {
 final class DeviceListModel {
     static let autoConnectEnabledKey = "autoConnectEnabled"
     static let autoConnectDeviceNameKey = "autoConnectDeviceName"
+    static let autoConnectTransportKey = "autoConnectTransport"
 
     private static let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "SidecarControl",
@@ -78,11 +79,22 @@ final class DeviceListModel {
         }
     }
 
+    /// Transport used by Auto Connect, selected in Settings.
+    var autoConnectTransport: SidecarTransport = .wireless {
+        didSet {
+            guard autoConnectTransport != oldValue else { return }
+            defaults.set(autoConnectTransport.rawValue, forKey: Self.autoConnectTransportKey)
+        }
+    }
+
     init(client: any SidecarControlling = SidecarClient(), defaults: UserDefaults = .standard) {
         self.client = client
         self.defaults = defaults
         self.isAutoConnectEnabled = defaults.bool(forKey: Self.autoConnectEnabledKey)
         self.autoConnectDeviceName = defaults.string(forKey: Self.autoConnectDeviceNameKey) ?? ""
+        self.autoConnectTransport =
+            defaults.string(forKey: Self.autoConnectTransportKey)
+                .flatMap(SidecarTransport.init(rawValue:)) ?? .wireless
     }
 
     func connectionState(for device: SidecarDevice) -> DeviceConnectionState {
@@ -130,6 +142,7 @@ final class DeviceListModel {
     /// `retryDelay` between failures.
     func startAutoConnect(
         to deviceName: String,
+        transport: SidecarTransport,
         maxAttempts: Int = 5,
         initialDelay: Duration = .seconds(5),
         retryDelay: Duration = .seconds(5)
@@ -139,7 +152,7 @@ final class DeviceListModel {
         autoConnectGeneration += 1
         let generation = autoConnectGeneration
         Self.logger.notice(
-            "Auto-connect starting for \(deviceName, privacy: .public) in \(initialDelay.components.seconds, privacy: .public)s"
+            "Auto-connect starting for \(deviceName, privacy: .public) via \(transport.rawValue, privacy: .public) in \(initialDelay.components.seconds, privacy: .public)s"
         )
         isAutoConnecting = true
         autoConnectTask = Task { [weak self] in
@@ -156,7 +169,7 @@ final class DeviceListModel {
             }
             for attempt in 1...maxAttempts {
                 guard !Task.isCancelled, let self else { return }
-                if await self.autoConnectAttempt(to: deviceName, attempt: attempt) {
+                if await self.autoConnectAttempt(to: deviceName, transport: transport, attempt: attempt) {
                     Self.logger.notice("Auto-connect succeeded on attempt \(attempt, privacy: .public)")
                     return
                 }
@@ -194,6 +207,7 @@ final class DeviceListModel {
         }
         startAutoConnect(
             to: autoConnectDeviceName,
+            transport: autoConnectTransport,
             maxAttempts: maxAttempts,
             initialDelay: initialDelay,
             retryDelay: retryDelay
@@ -208,7 +222,11 @@ final class DeviceListModel {
         isAutoConnecting = false
     }
 
-    private func autoConnectAttempt(to deviceName: String, attempt: Int) async -> Bool {
+    private func autoConnectAttempt(
+        to deviceName: String,
+        transport: SidecarTransport,
+        attempt: Int
+    ) async -> Bool {
         await loadDevices()
         guard let device = devices.first(where: { SidecarDevice.namesMatch($0.name, deviceName) }) else {
             Self.logger.notice(
@@ -225,8 +243,8 @@ final class DeviceListModel {
             Self.logger.notice("Auto-connect attempt \(attempt, privacy: .public): \(device.name, privacy: .public) is busy")
             return false
         }
-        Self.logger.notice("Auto-connect attempt \(attempt, privacy: .public): connecting to \(device.name, privacy: .public) via wireless")
-        await connect(to: device, transport: .wireless)
+        Self.logger.notice("Auto-connect attempt \(attempt, privacy: .public): connecting to \(device.name, privacy: .public) via \(transport.rawValue, privacy: .public)")
+        await connect(to: device, transport: transport)
         let connected = connectionState(for: device).isConnected
         Self.logger.notice("Auto-connect attempt \(attempt, privacy: .public) \(connected ? "succeeded" : "failed", privacy: .public)")
         return connected

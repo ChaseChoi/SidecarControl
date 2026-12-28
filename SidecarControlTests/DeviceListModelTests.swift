@@ -276,10 +276,42 @@ struct DeviceListModelTests {
 
         model.autoConnectDeviceName = ipad.name
         model.isAutoConnectEnabled = true
+        model.autoConnectTransport = .wired
 
         let restored = makeModel(client: FakeClient(), defaults: defaults)
         #expect(restored.isAutoConnectEnabled)
         #expect(restored.autoConnectDeviceName == ipad.name)
+        #expect(restored.autoConnectTransport == .wired)
+    }
+
+    @Test
+    func autoConnectTransportDefaultsToWirelessWhenStoredValueIsInvalid() throws {
+        let defaults = try #require(UserDefaults(suiteName: "DeviceListModelTests-\(UUID().uuidString)"))
+        defaults.set("bluetooth", forKey: DeviceListModel.autoConnectTransportKey)
+        let model = makeModel(client: FakeClient(), defaults: defaults)
+
+        #expect(model.autoConnectTransport == .wireless)
+    }
+
+    @Test
+    func autoConnectUsesSelectedTransport() async throws {
+        let defaults = try #require(UserDefaults(suiteName: "DeviceListModelTests-\(UUID().uuidString)"))
+        defaults.set(true, forKey: DeviceListModel.autoConnectEnabledKey)
+        defaults.set(ipad.name, forKey: DeviceListModel.autoConnectDeviceNameKey)
+        defaults.set("wired", forKey: DeviceListModel.autoConnectTransportKey)
+        let client = FakeClient()
+        client.devicesToReturn = [ipad]
+        let model = makeModel(client: client, defaults: defaults)
+
+        let started = model.startAutoConnectToSelectedDevice(maxAttempts: 1, initialDelay: .zero, retryDelay: .zero)
+        #expect(started)
+        while model.isAutoConnecting {
+            await Task.yield()
+        }
+
+        #expect(client.connectCount == 1)
+        #expect(client.connectCall?.transport == .wired)
+        #expect(model.connectionState(for: ipad) == .connected(.wired))
     }
 
     @Test
